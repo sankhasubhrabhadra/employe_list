@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PeopleVault — Employee Records</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:    #0D1B2A;
+      --navy-80: #1A2E45;
+      --navy-60: #264260;
+      --sky:     #3B82F6;
+      --sky-lt:  #EFF6FF;
+      --silver:  #F0F4F8;
+      --border:  #D1DCE8;
+      --text:    #1E293B;
+      --muted:   #64748B;
+      --white:   #FFFFFF;
+      --green:   #22C55E;
+      --red:     #EF4444;
+      --amber:   #F59E0B;
+      --radius:  8px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--silver);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── TOP NAV ── */
+    header {
+      background: var(--navy);
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,.35);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.25rem;
+      letter-spacing: .02em;
+    }
+    .logo svg { flex-shrink: 0; }
+    nav { display: flex; gap: 6px; }
+    nav button {
+      background: none;
+      border: none;
+      color: rgba(255,255,255,.65);
+      font: 500 .85rem 'Inter', sans-serif;
+      padding: 6px 14px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    nav button:hover, nav button.active {
+      background: rgba(255,255,255,.12);
+      color: var(--white);
+    }
+    .header-actions { display: flex; align-items: center; gap: 12px; }
+    .avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: var(--sky);
+      display: flex; align-items: center; justify-content: center;
+      font: 600 .8rem 'Inter', sans-serif;
+      color: var(--white);
+      cursor: pointer;
+    }
+
+    /* ── LAYOUT ── */
+    .app { display: flex; flex: 1; }
+
+    /* ── SIDEBAR ── */
+    aside {
+      width: 220px;
+      background: var(--white);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 0;
+      flex-shrink: 0;
+    }
+    .sidebar-section {
+      padding: 0 16px;
+      margin-bottom: 24px;
+    }
+    .sidebar-label {
+      font-size: .7rem;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 8px;
+      margin-bottom: 6px;
+    }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: .875rem;
+      color: var(--muted);
+      transition: background .12s, color .12s;
+      border: none; background: none; width: 100%; text-align: left;
+    }
+    .sidebar-item:hover { background: var(--sky-lt); color: var(--sky); }
+    .sidebar-item.active { background: var(--sky-lt); color: var(--sky); font-weight: 600; }
+    .sidebar-item svg { flex-shrink: 0; }
+
+    /* ── MAIN ── */
+    main { flex: 1; padding: 32px; overflow-y: auto; }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+    .page-title { font: 700 1.5rem 'DM Serif Display', serif; color: var(--navy); }
+    .page-subtitle { font-size: .875rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── KPI CARDS ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .kpi-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+    .kpi-label { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .kpi-value { font: 700 1.9rem 'DM Serif Display', serif; color: var(--navy); }
+    .kpi-delta { font-size: .78rem; color: var(--green); margin-top: 4px; }
+    .kpi-delta.down { color: var(--red); }
+
+    /* ── TOOLBAR ── */
+    .toolbar {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 200px;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search-wrap input {
+      width: 100%;
+      padding: 8px 12px 8px 34px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font: .875rem 'Inter', sans-serif;
+      color: var(--text);
+      outline: none;
+      transition: border-color .15s;
+    }
+    .search-wrap input:focus { border-color: var(--sky); }
+
+    select.filter {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font: .875rem 'Inter', sans-serif;
+      color: var(--text);
+      background: var(--white);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: var(--radius);
+      font: 500 .875rem 'Inter', sans-serif;
+      cursor: pointer;
+      transition: opacity .15s, background .15s;
+      border: none;
+    }
+    .btn-primary { background: var(--sky); color: var(--white); }
+    .btn-primary:hover { opacity: .88; }
+    .btn-outline {
+      background: var(--white);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: var(--silver); }
+
+    /* ── TABLE ── */
+    .table-wrap {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--navy); color: var(--white); }
+    thead th {
+      padding: 12px 16px;
+      text-align: left;
+      font: 600 .78rem 'Inter', sans-serif;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background .1s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--sky-lt); }
+    tbody td { padding: 12px 16px; font-size: .875rem; vertical-align: middle; }
+    .emp-name { font-weight: 600; color: var(--navy); }
+    .emp-id   { font-size: .78rem; color: var(--muted); }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font: 600 .72rem 'Inter', sans-serif;
+      letter-spacing: .04em;
+    }
+    .badge-active   { background: #DCFCE7; color: #15803D; }
+    .badge-inactive { background: #FEE2E2; color: #B91C1C; }
+    .badge-onleave  { background: #FEF3C7; color: #92400E; }
+
+    .dept-pill {
+      display: inline-block;
+      background: var(--sky-lt);
+      color: var(--sky);
+      padding: 3px 10px;
+      border-radius: 20px;
+      font: 500 .78rem 'Inter', sans-serif;
+    }
+
+    .row-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      cursor: pointer;
+      color: var(--muted);
+      transition: background .12s, color .12s;
+    }
+    .icon-btn:hover { background: var(--silver); color: var(--text); }
+
+    /* ── PAGINATION ── */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      font-size: .825rem;
+      color: var(--muted);
+      background: var(--white);
+    }
+    .pag-btns { display: flex; gap: 4px; }
+    .pag-btn {
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--white);
+      cursor: pointer;
+      font-size: .8rem;
+      transition: background .12s;
+    }
+    .pag-btn:hover { background: var(--silver); }
+    .pag-btn.active { background: var(--sky); color: var(--white); border-color: var(--sky); }
+
+    /* ── MODAL ── */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(13,27,42,.5);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--white);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 540px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.3);
+      overflow: hidden;
+    }
+    .modal-header {
+      background: var(--navy);
+      color: var(--white);
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title { font: 600 1rem 'DM Serif Display', serif; font-size: 1.1rem; }
+    .modal-close {
+      background: none;
+      border: none;
+      color: rgba(255,255,255,.7);
+      cursor: pointer;
+      font-size: 1.3rem;
+      line-height: 1;
+    }
+    .modal-body { padding: 24px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font: 500 .8rem 'Inter', sans-serif; color: var(--muted); }
+    input[type=text], input[type=email], input[type=date], select.form-select {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font: .875rem 'Inter', sans-serif;
+      color: var(--text);
+      outline: none;
+      transition: border-color .15s;
+    }
+    input[type=text]:focus,
+    input[type=email]:focus,
+    input[type=date]:focus,
+    select.form-select:focus { border-color: var(--sky); }
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: var(--navy);
+      color: var(--white);
+      padding: 12px 20px;
+      border-radius: var(--radius);
+      font-size: .875rem;
+      box-shadow: 0 6px 24px rgba(0,0,0,.3);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .25s, transform .25s;
+      z-index: 300;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      aside { display: none; }
+      main { padding: 20px 16px; }
+      .form-grid { grid-template-columns: 1fr; }
+      thead th:nth-child(4),
+      tbody td:nth-child(4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="22" height="22" rx="5" fill="#3B82F6"/>
+      <path d="M11 11.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM5 17.5c0-3.314 2.686-5 6-5s6 1.686 6 5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    PeopleVault
+  </div>
+  <nav>
+    <button class="active">Dashboard</button>
+    <button>Reports</button>
+    <button>Settings</button>
+  </nav>
+  <div class="header-actions">
+    <div class="avatar">JD</div>
+  </div>
+</header>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Records</div>
+      <button class="sidebar-item active" onclick="showToast('Viewing all employees')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        All Employees
+      </button>
+      <button class="sidebar-item" onclick="showToast('Active employees filtered')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        Active
+      </button>
+      <button class="sidebar-item" onclick="showToast('On-leave employees filtered')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        On Leave
+      </button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Departments</div>
+      <button class="sidebar-item" onclick="showToast('Engineering department')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Engineering
+      </button>
+      <button class="sidebar-item" onclick="showToast('HR department')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Human Resources
+      </button>
+      <button class="sidebar-item" onclick="showToast('Finance department')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Finance
+      </button>
+      <button class="sidebar-item" onclick="showToast('Operations department')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+        Operations
+      </button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Tools</div>
+      <button class="sidebar-item" onclick="openModal()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Add Employee
+      </button>
+      <button class="sidebar-item" onclick="showToast('Export initiated')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export CSV
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <div class="page-header">
+      <div>
+        <div class="page-title">Employee Records</div>
+        <div class="page-subtitle">Manage and review your workforce data</div>
+      </div>
+      <button class="btn btn-primary" onclick="openModal()">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Employee
+      </button>
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Employees</div>
+        <div class="kpi-value">248</div>
+        <div class="kpi-delta">▲ 4 this month</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active</div>
+        <div class="kpi-value">231</div>
+        <div class="kpi-delta">93.1%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">On Leave</div>
+        <div class="kpi-value">12</div>
+        <div class="kpi-delta" style="color:var(--amber)">4.8%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Avg. Tenure</div>
+        <div class="kpi-value">3.4</div>
+        <div class="kpi-delta">years</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Departments</div>
+        <div class="kpi-value">9</div>
+        <div class="kpi-delta">across 3 offices</div>
+      </div>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="Search by name, ID, or role…" oninput="filterTable()"/>
+      </div>
+      <select class="filter" id="deptFilter" onchange="filterTable()">
+        <option value="">All Departments</option>
+        <option>Engineering</option>
+        <option>Human Resources</option>
+        <option>Finance</option>
+        <option>Operations</option>
+        <option>Marketing</option>
+      </select>
+      <select class="filter" id="statusFilter" onchange="filterTable()">
+        <option value="">All Statuses</option>
+        <option>Active</option>
+        <option>Inactive</option>
+        <option>On Leave</option>
+      </select>
+      <button class="btn btn-outline" onclick="resetFilters()">Reset</button>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-wrap">
+      <table id="empTable">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Role</th>
+            <th>Department</th>
+            <th>Join Date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="pagination">
+        <span id="pageInfo">Showing 1–10 of 10</span>
+        <div class="pag-btns">
+          <button class="pag-btn" onclick="prevPage()">‹ Prev</button>
+          <button class="pag-btn active" id="pg1" onclick="goPage(1)">1</button>
+          <button class="pag-btn" id="pg2" onclick="goPage(2)">2</button>
+          <button class="pag-btn" id="pg3" onclick="goPage(3)">3</button>
+          <button class="pag-btn" onclick="nextPage()">Next ›</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ADD EMPLOYEE MODAL -->
+<div class="modal-bg" id="modalBg" onclick="closeModalBg(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add New Employee</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" id="fFirstName" placeholder="Jane"/>
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" id="fLastName" placeholder="Smith"/>
+        </div>
+        <div class="form-group full">
+          <label>Work Email</label>
+          <input type="email" id="fEmail" placeholder="jane.smith@company.com"/>
+        </div>
+        <div class="form-group">
+          <label>Job Title</label>
+          <input type="text" id="fRole" placeholder="Software Engineer"/>
+        </div>
+        <div class="form-group">
+          <label>Department</label>
+          <select class="form-select" id="fDept">
+            <option>Engineering</option>
+            <option>Human Resources</option>
+            <option>Finance</option>
+            <option>Operations</option>
+            <option>Marketing</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Join Date</label>
+          <input type="date" id="fJoin"/>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select class="form-select" id="fStatus">
+            <option>Active</option>
+            <option>Inactive</option>
+            <option>On Leave</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addEmployee()">Save Employee</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+  // ── SEED DATA ──
+  const seed = [
+    { id:'EMP-001', name:'Alice Johnson',   role:'Senior Engineer',       dept:'Engineering',     join:'2019-03-12', status:'Active'   },
+    { id:'EMP-002', name:'Brian Lee',        role:'Product Manager',       dept:'Operations',      join:'2020-07-08', status:'Active'   },
+    { id:'EMP-003', name:'Carol White',      role:'HR Specialist',         dept:'Human Resources', join:'2018-11-01', status:'Active'   },
+    { id:'EMP-004', name:'David Kim',        role:'Financial Analyst',     dept:'Finance',         join:'2021-01-15', status:'Active'   },
+    { id:'EMP-005', name:'Eva Martínez',     role:'Frontend Developer',    dept:'Engineering',     join:'2022-05-22', status:'On Leave' },
+    { id:'EMP-006', name:'Frank Nguyen',     role:'DevOps Engineer',       dept:'Engineering',     join:'2020-09-10', status:'Active'   },
+    { id:'EMP-007', name:'Grace Okafor',     role:'Marketing Lead',        dept:'Marketing',       join:'2017-06-30', status:'Active'   },
+    { id:'EMP-008', name:'Hiro Tanaka',      role:'Backend Developer',     dept:'Engineering',     join:'2023-02-14', status:'Active'   },
+    { id:'EMP-009', name:'Isla Brown',       role:'Payroll Coordinator',   dept:'Finance',         join:'2019-08-05', status:'Inactive' },
+    { id:'EMP-010', name:'James Porter',     role:'Recruitment Officer',   dept:'Human Resources', join:'2021-11-20', status:'Active'   },
+    { id:'EMP-011', name:'Kezia Adeyemi',    role:'UX Designer',           dept:'Engineering',     join:'2022-03-07', status:'Active'   },
+    { id:'EMP-012', name:'Leo Russo',        role:'Operations Analyst',    dept:'Operations',      join:'2018-04-19', status:'Active'   },
+    { id:'EMP-013', name:'Maya Singh',       role:'Data Scientist',        dept:'Engineering',     join:'2020-12-01', status:'Active'   },
+    { id:'EMP-014', name:'Noah Williams',    role:'Finance Manager',       dept:'Finance',         join:'2016-09-14', status:'Active'   },
+    { id:'EMP-015', name:'Olivia Patel',     role:'HR Manager',            dept:'Human Resources', join:'2015-07-22', status:'Active'   },
+    { id:'EMP-016', name:'Pedro Costa',      role:'Sales Engineer',        dept:'Marketing',       join:'2023-06-10', status:'Active'   },
+    { id:'EMP-017', name:'Quinn Foster',     role:'Cloud Architect',       dept:'Engineering',     join:'2019-10-03', status:'On Leave' },
+    { id:'EMP-018', name:'Rachel Moore',     role:'Accountant',            dept:'Finance',         join:'2021-04-25', status:'Active'   },
+    { id:'EMP-019', name:'Sam Torres',       role:'IT Support',            dept:'Operations',      join:'2022-08-18', status:'Active'   },
+    { id:'EMP-020', name:'Tina Zhao',        role:'Content Strategist',    dept:'Marketing',       join:'2020-02-11', status:'Inactive' },
+  ];
+
+  let employees = JSON.parse(localStorage.getItem('pv_employees') || 'null') || [...seed];
+  let filtered  = [...employees];
+  let currentPage = 1;
+  const PAGE_SIZE  = 7;
+
+  function save() { localStorage.setItem('pv_employees', JSON.stringify(employees)); }
+
+  function statusBadge(s) {
+    if (s === 'Active')   return `<span class="badge badge-active">Active</span>`;
+    if (s === 'Inactive') return `<span class="badge badge-inactive">Inactive</span>`;
+    return `<span class="badge badge-onleave">On Leave</span>`;
+  }
+
+  function renderTable() {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const page  = filtered.slice(start, start + PAGE_SIZE);
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = page.map(e => `
+      <tr>
+        <td>
+          <div class="emp-name">${e.name}</div>
+          <div class="emp-id">${e.id}</div>
+        </td>
+        <td>${e.role}</td>
+        <td><span class="dept-pill">${e.dept}</span></td>
+        <td>${formatDate(e.join)}</td>
+        <td>${statusBadge(e.status)}</td>
+        <td>
+          <div class="row-actions">
+            <button class="icon-btn" onclick="editEmployee('${e.id}')" title="Edit">
+              <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button class="icon-btn" onclick="deleteEmployee('${e.id}')" title="Delete" style="color:var(--red)">
+              <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`).join('');
+
+    const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+    document.getElementById('pageInfo').textContent =
+      `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, filtered.length)} of ${filtered.length}`;
+
+    [1,2,3].forEach(n => {
+      const b = document.getElementById('pg'+n);
+      if (b) { b.classList.toggle('active', n === currentPage); b.disabled = n > totalPages; }
+    });
+  }
+
+  function formatDate(d) {
+    if (!d) return '—';
+    const [y,m,day] = d.split('-');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${months[parseInt(m)-1]} ${parseInt(day)}, ${y}`;
+  }
+
+  function filterTable() {
+    const q  = document.getElementById('searchInput').value.toLowerCase();
+    const dp = document.getElementById('deptFilter').value;
+    const sp = document.getElementById('statusFilter').value;
+    filtered = employees.filter(e =>
+      (!q  || e.name.toLowerCase().includes(q) || e.id.toLowerCase().includes(q) || e.role.toLowerCase().includes(q)) &&
+      (!dp || e.dept === dp) &&
+      (!sp || e.status === sp)
+    );
+    currentPage = 1;
+    renderTable();
+  }
+
+  function resetFilters() {
+    document.getElementById('searchInput').value  = '';
+    document.getElementById('deptFilter').value   = '';
+    document.getElementById('statusFilter').value = '';
+    filterTable();
+  }
+
+  // Pagination
+  function goPage(n) { currentPage = n; renderTable(); }
+  function prevPage() { if (currentPage > 1) { currentPage--; renderTable(); } }
+  function nextPage() { const t = Math.ceil(filtered.length/PAGE_SIZE); if (currentPage < t) { currentPage++; renderTable(); } }
+
+  // Modal
+  let editingId = null;
+  function openModal(id) {
+    editingId = id || null;
+    if (id) {
+      const e = employees.find(x => x.id === id);
+      if (e) {
+        const [fn, ...rest] = e.name.split(' ');
+        document.getElementById('fFirstName').value = fn;
+        document.getElementById('fLastName').value  = rest.join(' ');
+        document.getElementById('fRole').value   = e.role;
+        document.getElementById('fDept').value   = e.dept;
+        document.getElementById('fJoin').value   = e.join;
+        document.getElementById('fStatus').value = e.status;
+        document.getElementById('fEmail').value  = e.email || '';
+        document.querySelector('.modal-title').textContent = 'Edit Employee';
+      }
+    } else {
+      document.querySelectorAll('.modal-body input, .modal-body select').forEach(el => el.value = '');
+      document.querySelector('.modal-title').textContent = 'Add New Employee';
+    }
+    document.getElementById('modalBg').classList.add('open');
+  }
+  function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+  function closeModalBg(e) { if (e.target === document.getElementById('modalBg')) closeModal(); }
+
+  function addEmployee() {
+    const fn   = document.getElementById('fFirstName').value.trim();
+    const ln   = document.getElementById('fLastName').value.trim();
+    const role = document.getElementById('fRole').value.trim();
+    const dept = document.getElementById('fDept').value;
+    const join = document.getElementById('fJoin').value;
+    const stat = document.getElementById('fStatus').value;
+    if (!fn || !ln || !role) { showToast('Please fill in required fields.'); return; }
+    if (editingId) {
+      const i = employees.findIndex(x => x.id === editingId);
+      employees[i] = { ...employees[i], name:`${fn} ${ln}`, role, dept, join, status:stat };
+      showToast('Employee record updated.');
+    } else {
+      const newId = 'EMP-' + String(employees.length + 1).padStart(3, '0');
+      employees.push({ id:newId, name:`${fn} ${ln}`, role, dept, join, status:stat });
+      showToast('Employee added successfully.');
+    }
+    save(); filterTable(); closeModal();
+  }
+
+  function editEmployee(id) { openModal(id); }
+
+  function deleteEmployee(id) {
+    if (!confirm('Remove this employee record?')) return;
+    employees = employees.filter(e => e.id !== id);
+    save(); filterTable();
+    showToast('Record deleted.');
+  }
+
+  // Toast
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // Init
+  renderTable();
+</script>
+</body>
+</html>
